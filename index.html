@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tier Maker · 难度分级排序</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Tier Maker</h1>
+      <p class="subtitle">把图片拖进对应的等级，制作你的排序表（拖回下方可取消分级）</p>
+      <div class="toolbar">
+        <button id="add-tier" class="btn">＋ 添加等级</button>
+        <button id="export" class="btn btn-ghost">导出结果</button>
+        <button id="reset" class="btn btn-ghost">重置</button>
+      </div>
+    </header>
+
+    <main id="tier-list" class="tier-list" aria-label="等级列表"></main>
+
+    <section class="pool">
+      <div class="pool-head">
+        <h2>未分类图片</h2>
+        <span class="hint">把图片拖到这里可取消分级</span>
+      </div>
+      <div id="pool" class="pool-items" aria-label="未分类图片池"></div>
+    </section>
+
+    <div id="export-overlay" class="overlay" hidden>
+      <div class="overlay-card">
+        <h3>排序结果</h3>
+        <pre id="export-output"></pre>
+        <div class="overlay-actions">
+          <button id="copy-export" class="btn">复制</button>
+          <button id="close-export" class="btn btn-ghost">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

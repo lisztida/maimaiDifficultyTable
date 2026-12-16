@@ -1,0 +1,13 @@
+{
+  "name": "maimai-difficulty-tier-maker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "一个类似 Tiermaker 的拖拽分级排序页面（纯前端，Bun 驱动）",
+  "scripts": {
+    "dev": "bun ./server.ts",
+    "build": "bun build ./src/main.ts --outfile ./dist/main.js --target=browser --minify",
+    "start": "bun run build && bun ./server.ts",
+    "images": "python ./scripts/generate_images.py"
+  }
+}
