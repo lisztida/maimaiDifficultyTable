@@ -1,6 +1,6 @@
 // 极简 Bun 静态开发服务器：
 //   - 提供 index.html / style.css / public 下的静态资源
-//   - /main.js 优先使用已构建的 dist/main.js，否则用 Bun.Transpiler 实时转译 src/main.ts
+//   - /main.js 优先使用已构建的 dist/main.js，否则用 Bun.build 实时打包 src 下的多模块入口
 //   - 开发时通过 SSE 在 src / index.html 变化后自动刷新浏览器
 
 import { join, extname } from "node:path";
@@ -19,8 +19,6 @@ const MIME: Record<string, string> = {
   ".ico": "image/x-icon",
   ".map": "application/json; charset=utf-8",
 };
-
-const transpiler = new Bun.Transpiler({ loader: "ts", target: "browser" });
 
 // ---- 热重载（SSE）----
 
@@ -62,9 +60,26 @@ async function serveMainJs(): Promise<Response> {
   if (await distFile.exists()) {
     return new Response(distFile, { headers: { "Content-Type": MIME[".js"] } });
   }
-  const source = await Bun.file(join(ROOT, "src", "main.ts")).text();
-  const js = transpiler.transformSync(source);
-  return new Response(js, { headers: { "Content-Type": MIME[".js"] } });
+  try {
+    const result = await Bun.build({
+      entrypoints: [join(ROOT, "src", "main.ts")],
+      target: "browser",
+    });
+    if (!result.success) {
+      const message = result.logs.map((log) => log.message).join("\n");
+      return new Response(`构建失败：\n${message}`, {
+        status: 500,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
+    const js = await result.outputs[0].text();
+    return new Response(js, { headers: { "Content-Type": MIME[".js"] } });
+  } catch (err) {
+    return new Response(`构建异常：${String(err)}`, {
+      status: 500,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
 }
 
 const server = Bun.serve({

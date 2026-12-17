@@ -9,7 +9,7 @@
   <body>
     <header class="app-header">
       <h1>Tier Maker</h1>
-      <p class="subtitle">把图片拖进对应的等级，制作你的排序表（拖回下方可取消分级）</p>
+      <p class="subtitle">把图片拖进对应的等级，制作你的排序表（拖回右侧可取消分级）</p>
       <div class="toolbar">
         <button id="add-tier" class="btn">＋ 添加等级</button>
         <button id="export" class="btn btn-ghost">导出结果</button>
@@ -17,15 +17,17 @@
       </div>
     </header>
 
-    <main id="tier-list" class="tier-list" aria-label="等级列表"></main>
+    <main class="workspace">
+      <section id="tier-list" class="tier-list" aria-label="等级列表"></section>
 
-    <section class="pool">
-      <div class="pool-head">
-        <h2>未分类图片</h2>
-        <span class="hint">把图片拖到这里可取消分级</span>
-      </div>
-      <div id="pool" class="pool-items" aria-label="未分类图片池"></div>
-    </section>
+      <aside class="pool">
+        <div class="pool-head">
+          <h2>未分类图片</h2>
+          <span class="hint">把图片拖到这里可取消分级</span>
+        </div>
+        <div id="pool" class="pool-items" aria-label="未分类图片池"></div>
+      </aside>
+    </main>
 
     <div id="export-overlay" class="overlay" hidden>
       <div class="overlay-card">
