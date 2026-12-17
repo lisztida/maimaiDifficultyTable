@@ -1,4 +1,5 @@
 node_modules/
 dist/
 .dsh-acl-recovery/
+.vscode/
 *.log
