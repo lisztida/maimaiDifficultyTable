@@ -1,7 +1,7 @@
 // 右侧「未分类图片」面板：负责未分类图片的渲染、池内排序（Pointer Events）与拖入等级。
 
-import { createPointerCard, type PointerCardHandlers } from "./cards";
-import type { DropTarget } from "./state";
+import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
+import type { DropTarget } from "../shared/state";
 
 export interface PoolPanelHandlers {
   onCardDrop(cardId: string, target: DropTarget): void;

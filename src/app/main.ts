@@ -11,9 +11,9 @@ import {
   TIER_COLORS,
   type AppState,
   type DropTarget,
-} from "./state";
-import { TiersPanel } from "./tiers";
-import { PoolPanel } from "./pool";
+} from "../shared/state";
+import { TiersPanel } from "../tiers/index";
+import { PoolPanel } from "../pool/index";
 
 let state: AppState = loadState() ?? initialState();
 

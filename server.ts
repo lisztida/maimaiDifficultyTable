@@ -1,6 +1,6 @@
 // 极简 Bun 静态开发服务器：
-//   - 提供 index.html / style.css / public 下的静态资源
-//   - /main.js 优先使用已构建的 dist/main.js，否则用 Bun.build 实时打包 src 下的多模块入口
+//   - 提供 index.html / 各模块 CSS / public 下的静态资源
+//   - /main.js 优先使用已构建的 dist/main.js，否则用 Bun.build 实时打包 src/app 下的多模块入口
 //   - 开发时通过 SSE 在 src / index.html 变化后自动刷新浏览器
 
 import { join, extname } from "node:path";
@@ -18,6 +18,12 @@ const MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".ico": "image/x-icon",
   ".map": "application/json; charset=utf-8",
+};
+
+const CSS_ROUTES: Record<string, string> = {
+  "/app.css": join("src", "app", "app.css"),
+  "/tiers.css": join("src", "tiers", "tiers.css"),
+  "/pool.css": join("src", "pool", "pool.css"),
 };
 
 // ---- 热重载（SSE）----
@@ -62,7 +68,7 @@ async function serveMainJs(): Promise<Response> {
   }
   try {
     const result = await Bun.build({
-      entrypoints: [join(ROOT, "src", "main.ts")],
+      entrypoints: [join(ROOT, "src", "app", "main.ts")],
       target: "browser",
     });
     if (!result.success) {
@@ -110,8 +116,9 @@ const server = Bun.serve({
 
     if (pathname === "/main.js") return serveMainJs();
 
-    if (pathname === "/style.css") {
-      const file = Bun.file(join(ROOT, "src", "style.css"));
+    const cssPath = CSS_ROUTES[pathname];
+    if (cssPath) {
+      const file = Bun.file(join(ROOT, cssPath));
       if (await file.exists()) {
         return new Response(file, { headers: { "Content-Type": MIME[".css"] } });
       }

@@ -1,0 +1,49 @@
+.pool {
+  flex: 0 0 320px;
+  width: 320px;
+  position: sticky;
+  top: 24px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.pool.dragover {
+  border-color: var(--accent);
+  border-style: solid;
+  background: #1b2a41;
+}
+
+.pool-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.pool-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pool-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: var(--card-size);
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .pool {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+  }
+}

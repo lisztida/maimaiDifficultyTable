@@ -1,7 +1,7 @@
 // 左侧「各等级」面板：等级排序（手柄）、等级内/等级间图片拖拽（Pointer Events）。
 
-import { createPointerCard, type PointerCardHandlers } from "./cards";
-import { textColorFor, type Tier, type DropTarget } from "./state";
+import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
+import { textColorFor, type Tier, type DropTarget } from "../shared/state";
 
 export interface TiersPanelHandlers {
   onRemoveTier(tierId: string): void;
