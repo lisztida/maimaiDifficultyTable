@@ -1,6 +1,6 @@
 // 共享状态：类型定义、图片/等级数据、持久化与纯状态操作（不涉及 DOM）。
 
-import { SONGS, songById } from "./song";
+import { SONGS, songById } from "./data/test/songs";
 
 export type Tier = {
   id: string;

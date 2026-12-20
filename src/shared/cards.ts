@@ -1,7 +1,7 @@
 // 共享的「图片卡片」DOM 工厂：创建 SongCard 并挂载 Pointer Events 拖拽。
 
 import { SongCard, type CardMode } from "./card";
-import type { Song } from "./song";
+import type { Song } from "./data/song";
 
 export interface PointerCardHandlers {
   onPointerDown(e: PointerEvent, id: string, card: HTMLElement): void;

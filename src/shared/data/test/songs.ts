@@ -1,21 +1,6 @@
-// 歌曲/谱面数据模型（卡片数据）。
+// 测试/示例数据：后续将替换为读取真实数据的逻辑。
 
-export type Dif = "Master" | "Re:Master";
-export type ChartType = "Standard" | "DX";
-
-export interface Song {
-  id: string;
-  shortId: string;
-  dif: Dif;
-  type: ChartType;
-  title: string;
-  artist: string;
-  wholebpm: string;
-  bg: string;
-  lv: string;
-  des: string;
-  version: string;
-}
+import type { ChartType, Dif, Song } from "../song";
 
 const DIFS: Dif[] = ["Master", "Re:Master", "Master"];
 const TYPES: ChartType[] = ["Standard", "DX"];

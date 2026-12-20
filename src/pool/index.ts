@@ -3,7 +3,7 @@
 
 import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
 import { SongCard, type CardMode } from "../shared/card";
-import { songById } from "../shared/song";
+import { songById } from "../shared/data/test/songs";
 import type { DropTarget } from "../shared/state";
 
 export interface PoolPanelHandlers {

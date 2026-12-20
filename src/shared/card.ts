@@ -1,6 +1,6 @@
 // 卡片类：承载歌曲数据，支持「标准卡片」与「详细卡片」两种展示形态。
 
-import type { Song } from "./song";
+import type { Song } from "./data/song";
 
 export type CardMode = "standard" | "detailed";
 
