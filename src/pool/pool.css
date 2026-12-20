@@ -1,6 +1,6 @@
 .pool {
-  flex: 0 0 320px;
-  width: 320px;
+  flex: 1 1 0;
+  min-width: 0;
   position: sticky;
   top: 24px;
   background: var(--surface);
