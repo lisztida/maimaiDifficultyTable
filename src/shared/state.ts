@@ -1,5 +1,7 @@
 // 共享状态：类型定义、图片/等级数据、持久化与纯状态操作（不涉及 DOM）。
 
+import { SONGS, songById } from "./song";
+
 export type Tier = {
   id: string;
   label: string;
@@ -11,24 +13,10 @@ export type DropTarget =
   | { kind: "tier"; tierId: string; beforeId: string | null }
   | { kind: "pool"; beforeId: string | null };
 
-export interface ImageItem {
-  id: string;
-  src: string;
-  name: string;
-}
-
 export interface AppState {
   tiers: Tier[];
   pool: string[];
 }
-
-export const IMAGES: ImageItem[] = Array.from({ length: 14 }, (_, i) => ({
-  id: `img-${i + 1}`,
-  src: `/images/${String(i + 1).padStart(2, "0")}.png`,
-  name: `图片 ${i + 1}`,
-}));
-
-export const IMAGE_MAP = new Map(IMAGES.map((img) => [img.id, img]));
 
 export const DEFAULT_TIERS: Omit<Tier, "images">[] = [
   { id: "s", label: "S", color: "#ff7f7f" },
@@ -50,12 +38,12 @@ export const TIER_COLORS = [
   "#94a3b8",
 ];
 
-const STORAGE_KEY = "tier-maker:v1";
+const STORAGE_KEY = "tier-maker:v2";
 
 export function initialState(): AppState {
   return {
     tiers: DEFAULT_TIERS.map((t, i) => ({ ...t, id: `${t.id}-${i}`, images: [] })),
-    pool: IMAGES.map((img) => img.id),
+    pool: SONGS.map((s) => s.id),
   };
 }
 
@@ -65,6 +53,11 @@ export function loadState(): AppState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AppState;
     if (!parsed || !Array.isArray(parsed.tiers) || !Array.isArray(parsed.pool)) return null;
+    const valid = new Set(SONGS.map((s) => s.id));
+    for (const tier of parsed.tiers) {
+      if (Array.isArray(tier.images)) tier.images = tier.images.filter((id) => valid.has(id));
+    }
+    parsed.pool = parsed.pool.filter((id) => valid.has(id));
     return parsed;
   } catch {
     return null;
@@ -83,10 +76,6 @@ let idCounter = 0;
 export function nextId(prefix: string): string {
   idCounter += 1;
   return `${prefix}-${Date.now().toString(36)}-${idCounter}`;
-}
-
-export function imageById(id: string): ImageItem | undefined {
-  return IMAGE_MAP.get(id);
 }
 
 export function textColorFor(hex: string): string {
@@ -167,10 +156,10 @@ export function nextLabel(state: AppState): string {
 
 export function formatResult(state: AppState): string {
   const lines = state.tiers.map((t) => {
-    const names = t.images.map((id) => imageById(id)?.name ?? id).join("、");
+    const names = t.images.map((id) => songById(id)?.title ?? id).join("、");
     return `${t.label}: ${names || "（空）"}`;
   });
-  const poolNames = state.pool.map((id) => imageById(id)?.name ?? id).join("、");
+  const poolNames = state.pool.map((id) => songById(id)?.title ?? id).join("、");
   lines.push(`未分类: ${poolNames || "（空）"}`);
   return lines.join("\n");
 }

@@ -1,6 +1,9 @@
 // 右侧「未分类图片」面板：负责未分类图片的渲染、池内排序（Pointer Events）与拖入等级。
+// 支持「标准卡片 / 详细卡片」两种模式；拖动时统一使用标准卡片形态。
 
 import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
+import { SongCard, type CardMode } from "../shared/card";
+import { songById } from "../shared/song";
 import type { DropTarget } from "../shared/state";
 
 export interface PoolPanelHandlers {
@@ -17,7 +20,10 @@ interface CardSnapshot {
 
 export class PoolPanel implements PointerCardHandlers {
   private readonly el: HTMLElement;
+  private readonly modeBtn: HTMLElement;
   private poolOrder: string[] = [];
+  private cards = new Map<string, SongCard>();
+  private mode: CardMode = "standard";
   private draggingId: string | null = null;
   private activePointerId: number | null = null;
   private dragMeta: CardSnapshot[] = [];
@@ -26,23 +32,40 @@ export class PoolPanel implements PointerCardHandlers {
 
   constructor(private readonly handlers: PoolPanelHandlers) {
     this.el = document.getElementById("pool")!;
+    this.modeBtn = document.getElementById("pool-mode-toggle")!;
+    this.modeBtn.addEventListener("click", () => this.toggleMode());
   }
 
   render(pool: string[]): void {
     this.poolOrder = pool;
+    this.cards.clear();
     this.el.innerHTML = "";
-    for (const id of pool) this.el.appendChild(createPointerCard(id, this));
+    this.el.classList.toggle("detailed", this.mode === "detailed");
+    for (const id of pool) {
+      const song = songById(id);
+      if (!song) continue;
+      const card = createPointerCard(song, this.mode, this);
+      this.cards.set(id, card);
+      this.el.appendChild(card.element);
+    }
+    this.updateModeBtn();
   }
 
-  private cards(): HTMLElement[] {
+  private toggleMode(): void {
+    this.mode = this.mode === "standard" ? "detailed" : "standard";
+    this.render(this.poolOrder);
+  }
+
+  private updateModeBtn(): void {
+    this.modeBtn.textContent = this.mode === "standard" ? "详细卡片" : "标准卡片";
+  }
+
+  private cardElements(): HTMLElement[] {
     return Array.from(this.el.children) as HTMLElement[];
   }
 
   private findCard(id: string): HTMLElement | null {
-    for (const child of Array.from(this.el.children)) {
-      if ((child as HTMLElement).dataset.imageId === id) return child as HTMLElement;
-    }
-    return null;
+    return this.cards.get(id)?.element ?? null;
   }
 
   onPointerDown(e: PointerEvent, id: string, card: HTMLElement): void {
@@ -58,11 +81,17 @@ export class PoolPanel implements PointerCardHandlers {
     }
 
     document.body.style.cursor = "grabbing";
+
+    // 详细模式拖动时，先把被拖卡片切成标准卡片，再按新尺寸快照布局。
+    const songCard = this.cards.get(id);
+    if (this.mode === "detailed" && songCard) {
+      songCard.setMode("standard");
+    }
     card.classList.add("floating");
 
     const rect = card.getBoundingClientRect();
     this.grabOffset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    this.dragMeta = this.cards().map((c) => {
+    this.dragMeta = this.cardElements().map((c) => {
       const r = c.getBoundingClientRect();
       return {
         id: c.dataset.imageId ?? "",
@@ -94,8 +123,10 @@ export class PoolPanel implements PointerCardHandlers {
     }
 
     this.clearTierHighlight();
-    if (this.isInPool(e.clientX, e.clientY)) this.applyPoolPreview(floatLeft, floatTop);
-    else this.clearPoolPreview();
+    this.clearPoolPreview();
+    if (this.mode === "standard" && this.isInPool(e.clientX, e.clientY)) {
+      this.applyPoolPreview(floatLeft, floatTop);
+    }
   }
 
   onPointerUp(e: PointerEvent): void {
@@ -230,6 +261,13 @@ export class PoolPanel implements PointerCardHandlers {
   private cleanup(): void {
     this.clearTierHighlight();
     this.clearPoolPreview();
+
+    // 取消/结束拖拽时，若仍在池内且为详细模式，则还原为详细卡片。
+    const dragged = this.draggingId ? this.cards.get(this.draggingId) : null;
+    if (dragged && this.mode === "detailed" && this.draggingId && this.poolOrder.includes(this.draggingId)) {
+      dragged.setMode("detailed");
+    }
+
     const card = this.draggingId ? this.findCard(this.draggingId) : null;
     if (card) {
       card.classList.remove("floating");

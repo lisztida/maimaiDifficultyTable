@@ -27,6 +27,12 @@
   font-size: 16px;
 }
 
+.pool-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .hint {
   color: var(--muted);
   font-size: 12px;
@@ -37,7 +43,128 @@
   flex-wrap: wrap;
   gap: 8px;
   min-height: var(--card-size);
+  align-items: flex-start;
+}
+
+/* ---- 详细卡片 ---- */
+
+.card.card-detailed {
+  flex: 0 0 auto;
+  width: calc((100% - 40px) / 6);
+  height: auto;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.card.card-detailed .card-bg {
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.card.card-detailed .card-row {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px 0;
+}
+
+.card.card-detailed .card-row:last-child {
+  padding-bottom: 6px;
+}
+
+.card.card-detailed .card-cell {
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card.card-detailed .card-cell.dif {
+  font-weight: 700;
+}
+
+.card.card-detailed .card-cell.lv {
+  font-weight: 700;
+  color: #f4b860;
+}
+
+.card.card-detailed .card-cell.des,
+.card.card-detailed .card-cell.bpm {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.card.card-detailed .card-cell.des {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.card-cell-label {
+  font-size: 8px;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  opacity: 0.75;
+  line-height: 1.2;
+}
+
+.card-cell-value {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.card.card-detailed .card-title {
+  padding: 3px 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card.card-detailed .card-artist {
+  padding: 1px 6px 0;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card.card-detailed .card-type {
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px 0;
+}
+
+.card-type-tag {
+  flex: 1;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.7;
+  border-radius: 6px;
+  color: #fff;
+  opacity: 0.25;
+}
+
+.card-type-tag.sd {
+  background: #2f7bff;
+}
+
+.card-type-tag.dx {
+  background: #ff8c2f;
+}
+
+.card-type-tag.active {
+  opacity: 1;
 }
 
 @media (max-width: 860px) {

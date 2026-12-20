@@ -2,6 +2,7 @@
 
 import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
 import { textColorFor, type Tier, type DropTarget } from "../shared/state";
+import { songById } from "../shared/song";
 
 export interface TiersPanelHandlers {
   onRemoveTier(tierId: string): void;
@@ -125,7 +126,10 @@ export class TiersPanel implements PointerCardHandlers {
 
     const items = document.createElement("div");
     items.className = "tier-items";
-    for (const id of tier.images) items.appendChild(createPointerCard(id, this));
+    for (const id of tier.images) {
+      const song = songById(id);
+      if (song) items.appendChild(createPointerCard(song, "standard", this).element);
+    }
 
     const remove = document.createElement("button");
     remove.className = "tier-remove";

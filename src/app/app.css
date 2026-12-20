@@ -73,6 +73,12 @@ body {
   background: transparent;
 }
 
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
 .workspace {
   width: 80%;
   margin: 0 auto;
@@ -82,6 +88,7 @@ body {
 }
 
 .card {
+  position: relative;
   width: var(--card-size);
   height: var(--card-size);
   border-radius: 10px;
@@ -94,12 +101,47 @@ body {
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
-.card img {
+.card-bg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.card-bg img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   pointer-events: none;
+}
+
+.card-bg.remaster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--card-size) * 0.05) #ff6f9c;
+}
+
+.card-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+  pointer-events: none;
+}
+
+.card-badge.sd {
+  background: #2f7bff;
+}
+
+.card-badge.dx {
+  background: #ff8c2f;
 }
 
 .card:hover {
