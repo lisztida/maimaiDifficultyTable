@@ -71,6 +71,7 @@
 
 .card.card-detailed .card-row:last-child {
   padding-bottom: 6px;
+  align-items: flex-end;
 }
 
 .card.card-detailed .card-cell {
