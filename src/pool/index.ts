@@ -1,9 +1,9 @@
-// 右侧「未分类图片」面板：分页渲染、池内排序（Pointer Events）与拖入等级。
+// 右侧「未分类图片」面板：分页渲染、池内排序（Pointer Events）、筛选与拖入等级。
 // 支持「标准卡片 / 详细卡片」两种模式；拖动时统一使用标准卡片形态。
 
 import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
 import { SongCard, type CardMode } from "../shared/card";
-import { songById } from "../shared/data/store";
+import { allSongs, songById } from "../shared/data/store";
 import type { DropTarget } from "../shared/state";
 
 export interface PoolPanelHandlers {
@@ -18,19 +18,27 @@ interface CardSnapshot {
   height: number;
 }
 
+type DifficultyFilter = "all" | "14" | "14plus";
+
 export class PoolPanel implements PointerCardHandlers {
   private readonly el: HTMLElement;
   private readonly modeBtn: HTMLElement;
+  private readonly difficultyFilterEl: HTMLSelectElement;
+  private readonly versionFilterEl: HTMLSelectElement;
   private readonly pagerPrev: HTMLButtonElement;
   private readonly pagerNext: HTMLButtonElement;
   private readonly pagerInfo: HTMLElement;
 
   private poolOrder: string[] = [];
+  private filteredOrder: string[] = [];
   private pageOrder: string[] = [];
   private currentPage = 1;
   private pageSize = 12;
   private cards = new Map<string, SongCard>();
   private mode: CardMode = "standard";
+  private difficultyFilter: DifficultyFilter = "all";
+  private versionFilter = "all";
+  private versionOptionsReady = false;
 
   private draggingId: string | null = null;
   private activePointerId: number | null = null;
@@ -41,22 +49,28 @@ export class PoolPanel implements PointerCardHandlers {
   constructor(private readonly handlers: PoolPanelHandlers) {
     this.el = document.getElementById("pool")!;
     this.modeBtn = document.getElementById("pool-mode-toggle")!;
+    this.difficultyFilterEl = document.getElementById("pool-difficulty-filter") as HTMLSelectElement;
+    this.versionFilterEl = document.getElementById("pool-version-filter") as HTMLSelectElement;
     this.pagerPrev = document.getElementById("pager-prev") as HTMLButtonElement;
     this.pagerNext = document.getElementById("pager-next") as HTMLButtonElement;
     this.pagerInfo = document.getElementById("pager-info")!;
 
     this.modeBtn.addEventListener("click", () => this.toggleMode());
+    this.difficultyFilterEl.addEventListener("change", () => this.onFilterChange());
+    this.versionFilterEl.addEventListener("change", () => this.onFilterChange());
     this.pagerPrev.addEventListener("click", () => this.goToPage(this.currentPage - 1));
     this.pagerNext.addEventListener("click", () => this.goToPage(this.currentPage + 1));
   }
 
   render(pool: string[]): void {
     this.poolOrder = pool;
+    this.populateVersionOptions();
+    this.filteredOrder = pool.filter((id) => this.matchesFilter(id));
     this.pageSize = this.computePageSize();
     this.clampPage();
 
     const start = (this.currentPage - 1) * this.pageSize;
-    this.pageOrder = pool.slice(start, start + this.pageSize);
+    this.pageOrder = this.filteredOrder.slice(start, start + this.pageSize);
 
     this.cards.clear();
     this.el.innerHTML = "";
@@ -72,6 +86,43 @@ export class PoolPanel implements PointerCardHandlers {
     this.updatePager();
   }
 
+  private onFilterChange(): void {
+    this.difficultyFilter = this.difficultyFilterEl.value as DifficultyFilter;
+    this.versionFilter = this.versionFilterEl.value;
+    this.currentPage = 1;
+    this.render(this.poolOrder);
+  }
+
+  private matchesFilter(id: string): boolean {
+    const song = songById(id);
+    if (!song) return false;
+
+    if (this.difficultyFilter !== "all") {
+      const lv = Number.parseFloat(song.lv);
+      if (Number.isNaN(lv)) return false;
+      if (this.difficultyFilter === "14" && lv > 14.5) return false;
+      if (this.difficultyFilter === "14plus" && lv < 14.6) return false;
+    }
+
+    if (this.versionFilter !== "all" && song.version !== this.versionFilter) return false;
+
+    return true;
+  }
+
+  private populateVersionOptions(): void {
+    if (this.versionOptionsReady) return;
+    const versions = new Set<string>();
+    for (const s of allSongs()) versions.add(s.version);
+    this.versionFilterEl.innerHTML = '<option value="all">全部版本</option>';
+    for (const v of [...versions].sort()) {
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      this.versionFilterEl.appendChild(opt);
+    }
+    this.versionOptionsReady = true;
+  }
+
   private toggleMode(): void {
     this.mode = this.mode === "standard" ? "detailed" : "standard";
     this.currentPage = 1;
@@ -84,13 +135,13 @@ export class PoolPanel implements PointerCardHandlers {
   }
 
   private clampPage(): void {
-    const totalPages = Math.max(1, Math.ceil(this.poolOrder.length / this.pageSize));
+    const totalPages = Math.max(1, Math.ceil(this.filteredOrder.length / this.pageSize));
     if (this.currentPage < 1) this.currentPage = 1;
     if (this.currentPage > totalPages) this.currentPage = totalPages;
   }
 
   private updatePager(): void {
-    const totalPages = Math.max(1, Math.ceil(this.poolOrder.length / this.pageSize));
+    const totalPages = Math.max(1, Math.ceil(this.filteredOrder.length / this.pageSize));
     this.pagerInfo.textContent = `${this.currentPage} / ${totalPages}`;
     this.pagerPrev.disabled = this.currentPage <= 1;
     this.pagerNext.disabled = this.currentPage >= totalPages;
@@ -148,7 +199,6 @@ export class PoolPanel implements PointerCardHandlers {
 
     document.body.style.cursor = "grabbing";
 
-    // 详细模式拖动时，先把被拖卡片切成标准卡片，再按新尺寸快照布局。
     const songCard = this.cards.get(id);
     if (this.mode === "detailed" && songCard) {
       songCard.setMode("standard");
@@ -328,7 +378,6 @@ export class PoolPanel implements PointerCardHandlers {
     this.clearTierHighlight();
     this.clearPoolPreview();
 
-    // 取消/结束拖拽时，若仍在池内且为详细模式，则还原为详细卡片。
     const dragged = this.draggingId ? this.cards.get(this.draggingId) : null;
     if (dragged && this.mode === "detailed" && this.draggingId && this.poolOrder.includes(this.draggingId)) {
       dragged.setMode("detailed");

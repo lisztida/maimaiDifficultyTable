@@ -33,6 +33,16 @@
   gap: 10px;
 }
 
+.pool-actions select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .hint {
   color: var(--muted);
   font-size: 12px;
