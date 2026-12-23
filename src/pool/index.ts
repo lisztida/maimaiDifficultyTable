@@ -20,6 +20,20 @@ interface CardSnapshot {
 
 type DifficultyFilter = "all" | "14" | "14plus";
 
+// 版本按发布顺序排序展示（00 maimai ... 27 MAGiCAL），界面上不显示编号。
+const VERSION_ORDER = [
+  "maimai", "maimai PLUS", "GreeN", "GreeN PLUS", "ORANGE", "ORANGE PLUS",
+  "PiNK", "PiNK PLUS", "MURASAKi", "MURASAKi PLUS", "MiLK", "MiLK PLUS",
+  "FiNALE", "DX", "DX PLUS", "Splash", "Splash PLUS", "UNiVERSE", "UNiVERSE PLUS",
+  "FESTiVAL", "FESTiVAL PLUS", "BUDDiES", "BUDDiES PLUS", "PRiSM", "PRiSM PLUS",
+  "CiRCLE", "CiRCLE PLUS", "MAGiCAL",
+];
+
+function versionIndex(v: string): number {
+  const i = VERSION_ORDER.indexOf(v);
+  return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+}
+
 export class PoolPanel implements PointerCardHandlers {
   private readonly el: HTMLElement;
   private readonly modeBtn: HTMLElement;
@@ -114,7 +128,7 @@ export class PoolPanel implements PointerCardHandlers {
     const versions = new Set<string>();
     for (const s of allSongs()) versions.add(s.version);
     this.versionFilterEl.innerHTML = '<option value="all">全部版本</option>';
-    for (const v of [...versions].sort()) {
+    for (const v of [...versions].sort((a, b) => versionIndex(a) - versionIndex(b))) {
       const opt = document.createElement("option");
       opt.value = v;
       opt.textContent = v;
