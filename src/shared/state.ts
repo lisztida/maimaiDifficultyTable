@@ -1,6 +1,6 @@
 // 共享状态：类型定义、图片/等级数据、持久化与纯状态操作（不涉及 DOM）。
 
-import { SONGS, songById } from "./data/test/songs";
+import { allSongs, songById } from "./data/store";
 
 export type Tier = {
   id: string;
@@ -38,12 +38,12 @@ export const TIER_COLORS = [
   "#94a3b8",
 ];
 
-const STORAGE_KEY = "tier-maker:v2";
+const STORAGE_KEY = "tier-maker:v3";
 
 export function initialState(): AppState {
   return {
     tiers: DEFAULT_TIERS.map((t, i) => ({ ...t, id: `${t.id}-${i}`, images: [] })),
-    pool: SONGS.map((s) => s.id),
+    pool: allSongs().map((s) => s.id),
   };
 }
 
@@ -53,7 +53,7 @@ export function loadState(): AppState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AppState;
     if (!parsed || !Array.isArray(parsed.tiers) || !Array.isArray(parsed.pool)) return null;
-    const valid = new Set(SONGS.map((s) => s.id));
+    const valid = new Set(allSongs().map((s) => s.id));
     for (const tier of parsed.tiers) {
       if (Array.isArray(tier.images)) tier.images = tier.images.filter((id) => valid.has(id));
     }

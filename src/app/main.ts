@@ -12,10 +12,11 @@ import {
   type AppState,
   type DropTarget,
 } from "../shared/state";
+import { loadSongs } from "../shared/data/store";
 import { TiersPanel } from "../tiers/index";
 import { PoolPanel } from "../pool/index";
 
-let state: AppState = loadState() ?? initialState();
+let state!: AppState;
 
 // ---- 卡片落点提交（等级内排序 / 跨等级 / 回未分类 共用） ----
 
@@ -132,4 +133,10 @@ function removeTier(tierId: string): void {
   render();
 }
 
-render();
+async function init(): Promise<void> {
+  await loadSongs();
+  state = loadState() ?? initialState();
+  render();
+}
+
+void init();

@@ -116,6 +116,14 @@ const server = Bun.serve({
 
     if (pathname === "/main.js") return serveMainJs();
 
+    if (pathname === "/config.json") {
+      const file = Bun.file(join(ROOT, "config.json"));
+      if (await file.exists()) {
+        return new Response(file, { headers: { "Content-Type": MIME[".json"] } });
+      }
+      return new Response("Not found", { status: 404 });
+    }
+
     const cssPath = CSS_ROUTES[pathname];
     if (cssPath) {
       const file = Bun.file(join(ROOT, cssPath));

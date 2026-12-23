@@ -1,9 +1,9 @@
-// 右侧「未分类图片」面板：负责未分类图片的渲染、池内排序（Pointer Events）与拖入等级。
+// 右侧「未分类图片」面板：分页渲染、池内排序（Pointer Events）与拖入等级。
 // 支持「标准卡片 / 详细卡片」两种模式；拖动时统一使用标准卡片形态。
 
 import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
 import { SongCard, type CardMode } from "../shared/card";
-import { songById } from "../shared/data/test/songs";
+import { songById } from "../shared/data/store";
 import type { DropTarget } from "../shared/state";
 
 export interface PoolPanelHandlers {
@@ -21,9 +21,17 @@ interface CardSnapshot {
 export class PoolPanel implements PointerCardHandlers {
   private readonly el: HTMLElement;
   private readonly modeBtn: HTMLElement;
+  private readonly pagerPrev: HTMLButtonElement;
+  private readonly pagerNext: HTMLButtonElement;
+  private readonly pagerInfo: HTMLElement;
+
   private poolOrder: string[] = [];
+  private pageOrder: string[] = [];
+  private currentPage = 1;
+  private pageSize = 12;
   private cards = new Map<string, SongCard>();
   private mode: CardMode = "standard";
+
   private draggingId: string | null = null;
   private activePointerId: number | null = null;
   private dragMeta: CardSnapshot[] = [];
@@ -33,15 +41,27 @@ export class PoolPanel implements PointerCardHandlers {
   constructor(private readonly handlers: PoolPanelHandlers) {
     this.el = document.getElementById("pool")!;
     this.modeBtn = document.getElementById("pool-mode-toggle")!;
+    this.pagerPrev = document.getElementById("pager-prev") as HTMLButtonElement;
+    this.pagerNext = document.getElementById("pager-next") as HTMLButtonElement;
+    this.pagerInfo = document.getElementById("pager-info")!;
+
     this.modeBtn.addEventListener("click", () => this.toggleMode());
+    this.pagerPrev.addEventListener("click", () => this.goToPage(this.currentPage - 1));
+    this.pagerNext.addEventListener("click", () => this.goToPage(this.currentPage + 1));
   }
 
   render(pool: string[]): void {
     this.poolOrder = pool;
+    this.pageSize = this.computePageSize();
+    this.clampPage();
+
+    const start = (this.currentPage - 1) * this.pageSize;
+    this.pageOrder = pool.slice(start, start + this.pageSize);
+
     this.cards.clear();
     this.el.innerHTML = "";
     this.el.classList.toggle("detailed", this.mode === "detailed");
-    for (const id of pool) {
+    for (const id of this.pageOrder) {
       const song = songById(id);
       if (!song) continue;
       const card = createPointerCard(song, this.mode, this);
@@ -49,11 +69,57 @@ export class PoolPanel implements PointerCardHandlers {
       this.el.appendChild(card.element);
     }
     this.updateModeBtn();
+    this.updatePager();
   }
 
   private toggleMode(): void {
     this.mode = this.mode === "standard" ? "detailed" : "standard";
+    this.currentPage = 1;
     this.render(this.poolOrder);
+  }
+
+  private goToPage(page: number): void {
+    this.currentPage = page;
+    this.render(this.poolOrder);
+  }
+
+  private clampPage(): void {
+    const totalPages = Math.max(1, Math.ceil(this.poolOrder.length / this.pageSize));
+    if (this.currentPage < 1) this.currentPage = 1;
+    if (this.currentPage > totalPages) this.currentPage = totalPages;
+  }
+
+  private updatePager(): void {
+    const totalPages = Math.max(1, Math.ceil(this.poolOrder.length / this.pageSize));
+    this.pagerInfo.textContent = `${this.currentPage} / ${totalPages}`;
+    this.pagerPrev.disabled = this.currentPage <= 1;
+    this.pagerNext.disabled = this.currentPage >= totalPages;
+  }
+
+  // 每页数量 = 一行能放下的卡片数 × 视口内能放下的行数。
+  private computePageSize(): number {
+    const width = this.el.clientWidth;
+    const cs = getComputedStyle(this.el);
+    const gap = parseFloat(cs.columnGap) || parseFloat(cs.gap) || 8;
+
+    let cardWidth: number;
+    let cardHeight: number;
+    if (this.mode === "standard") {
+      cardWidth = 72;
+      cardHeight = 72;
+    } else {
+      const padLeft = parseFloat(cs.paddingLeft) || 0;
+      const padRight = parseFloat(cs.paddingRight) || 0;
+      cardWidth = Math.max(60, (width - padLeft - padRight - 5 * gap) / 6);
+      cardHeight = cardWidth + 110;
+    }
+
+    const cardsPerRow = Math.max(1, Math.floor((width + gap) / (cardWidth + gap)));
+    const rect = this.el.getBoundingClientRect();
+    const availHeight = Math.max(240, window.innerHeight - rect.top - 120);
+    const rowsPerPage = Math.max(1, Math.floor((availHeight + gap) / (cardHeight + gap)));
+
+    return Math.max(1, cardsPerRow * rowsPerPage);
   }
 
   private updateModeBtn(): void {
@@ -184,7 +250,7 @@ export class PoolPanel implements PointerCardHandlers {
       floatTop + draggedMeta.height / 2,
       dragged,
     );
-    const others = this.poolOrder.filter((id) => id !== dragged);
+    const others = this.pageOrder.filter((id) => id !== dragged);
     return k < others.length ? others[k] : null;
   }
 
@@ -220,7 +286,7 @@ export class PoolPanel implements PointerCardHandlers {
       floatTop + draggedMeta.height / 2,
       dragged,
     );
-    const others = this.poolOrder.filter((id) => id !== dragged);
+    const others = this.pageOrder.filter((id) => id !== dragged);
     const targetOrder = [...others];
     targetOrder.splice(k, 0, dragged);
 

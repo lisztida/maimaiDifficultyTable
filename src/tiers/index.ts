@@ -2,7 +2,7 @@
 
 import { createPointerCard, type PointerCardHandlers } from "../shared/cards";
 import { textColorFor, type Tier, type DropTarget } from "../shared/state";
-import { songById } from "../shared/data/test/songs";
+import { songById } from "../shared/data/store";
 
 export interface TiersPanelHandlers {
   onRemoveTier(tierId: string): void;

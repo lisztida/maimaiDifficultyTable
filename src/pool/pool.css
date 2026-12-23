@@ -46,6 +46,21 @@
   align-items: flex-start;
 }
 
+.pool-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pool-pager .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* ---- 详细卡片 ---- */
 
 .card.card-detailed {
