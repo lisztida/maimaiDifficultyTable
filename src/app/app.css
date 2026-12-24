@@ -87,6 +87,25 @@ body {
   gap: 16px;
 }
 
+.tiers-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tiers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tiers-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
 .card {
   position: relative;
   width: var(--card-size);
@@ -203,6 +222,42 @@ body {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
+}
+
+.gen-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.gen-field label {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.gen-field input[type="text"] {
+  flex: 1 1 auto;
+  background: #0b1220;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.gen-field input[type="text"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.gen-check {
+  cursor: pointer;
+  color: var(--text) !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 @media (max-width: 860px) {

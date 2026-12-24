@@ -3,7 +3,7 @@
 import type { Song } from "./song";
 import { SONGS } from "./test/songs";
 
-const API_BASE = "http://localhost:3001";
+export const API_BASE = "http://localhost:3001";
 
 interface SongPage {
   items: Song[];

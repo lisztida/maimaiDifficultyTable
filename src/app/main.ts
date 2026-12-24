@@ -1,7 +1,6 @@
 // 应用入口：持有全局状态、串联左右两个面板。
 
 import {
-  formatResult,
   initialState,
   loadState,
   moveTo,
@@ -11,8 +10,9 @@ import {
   TIER_COLORS,
   type AppState,
   type DropTarget,
+  type Tier,
 } from "../shared/state";
-import { loadSongs } from "../shared/data/store";
+import { allSongs, API_BASE, loadSongs, songById } from "../shared/data/store";
 import { TiersPanel } from "../tiers/index";
 import { PoolPanel } from "../pool/index";
 
@@ -79,10 +79,8 @@ function render(): void {
 const addTierBtn = document.getElementById("add-tier")!;
 const resetBtn = document.getElementById("reset")!;
 const exportBtn = document.getElementById("export")!;
-const exportOverlay = document.getElementById("export-overlay")!;
-const exportOutput = document.getElementById("export-output")!;
-const copyBtn = document.getElementById("copy-export")!;
-const closeBtn = document.getElementById("close-export")!;
+const importBtn = document.getElementById("import")!;
+const importFileInput = document.getElementById("import-file") as HTMLInputElement;
 
 addTierBtn.addEventListener("click", () => {
   state.tiers.push({
@@ -101,27 +99,133 @@ resetBtn.addEventListener("click", () => {
   render();
 });
 
-exportBtn.addEventListener("click", () => {
-  exportOutput.textContent = formatResult(state);
-  exportOverlay.hidden = false;
+const generateTableBtn = document.getElementById("generate-table")!;
+const generateOverlay = document.getElementById("generate-overlay")!;
+const genTitle = document.getElementById("gen-title") as HTMLInputElement;
+const genAddDesc = document.getElementById("gen-add-desc") as HTMLInputElement;
+const genMaker = document.getElementById("gen-maker") as HTMLInputElement;
+const genConfirm = document.getElementById("gen-confirm")!;
+const genCancel = document.getElementById("gen-cancel")!;
+
+generateTableBtn.addEventListener("click", () => {
+  generateOverlay.hidden = false;
 });
 
-closeBtn.addEventListener("click", () => {
-  exportOverlay.hidden = true;
+genCancel.addEventListener("click", () => {
+  generateOverlay.hidden = true;
 });
 
-exportOverlay.addEventListener("click", (e) => {
-  if (e.target === exportOverlay) exportOverlay.hidden = true;
+generateOverlay.addEventListener("click", (e) => {
+  if (e.target === generateOverlay) generateOverlay.hidden = true;
 });
 
-copyBtn.addEventListener("click", async () => {
+genConfirm.addEventListener("click", async () => {
+  const title = genTitle.value.trim() || "难度表";
+  const payload = {
+    tiers: state.tiers.map((t) => ({ label: t.label, images: t.images })),
+    title,
+    addDescription: genAddDesc.checked,
+    maker: genMaker.value.trim() || "雷人、牢达",
+  };
+  genConfirm.textContent = "生成中…";
+  genConfirm.disabled = true;
   try {
-    await navigator.clipboard.writeText(exportOutput.textContent ?? "");
-    copyBtn.textContent = "已复制";
-  } catch {
-    copyBtn.textContent = "复制失败";
+    const res = await fetch(`${API_BASE}/api/generate-table`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      alert(`生成失败：${err?.detail ?? err?.error ?? `HTTP ${res.status}`}`);
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${title}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    generateOverlay.hidden = true;
+  } catch (err) {
+    alert(`生成失败：${String(err)}`);
+  } finally {
+    genConfirm.textContent = "生成";
+    genConfirm.disabled = false;
   }
-  setTimeout(() => (copyBtn.textContent = "复制"), 1200);
+});
+
+function downloadJson(name: string, text: string): void {
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+exportBtn.addEventListener("click", () => {
+  const tiers = state.tiers.map((t) => ({
+    label: t.label,
+    songs: t.images.map((id) => {
+      const song = songById(id);
+      return { shortId: song?.shortId ?? "", dif: song?.dif ?? "" };
+    }),
+  }));
+  downloadJson("难度表.json", JSON.stringify({ tiers }, null, 2));
+});
+
+function importFromJson(text: string): void {
+  const data = JSON.parse(text) as {
+    tiers?: { label?: string; songs?: { shortId?: string; dif?: string }[] }[];
+  };
+  if (!Array.isArray(data?.tiers)) throw new Error("格式不正确：缺少 tiers 数组");
+
+  const lookup = new Map<string, string>();
+  for (const s of allSongs()) lookup.set(`${s.shortId}/${s.dif}`, s.id);
+
+  const colorByLabel = new Map(state.tiers.map((t) => [t.label, t.color]));
+
+  // 清空现有等级：歌曲全部回到未分类
+  for (const t of state.tiers) state.pool.push(...t.images);
+  state.tiers = [];
+
+  // 只按 JSON 重建等级
+  for (const t of data.tiers) {
+    const label = (t?.label ?? "").trim();
+    if (!label) continue;
+    const tier: Tier = {
+      id: nextId("tier"),
+      label,
+      color: colorByLabel.get(label) ?? TIER_COLORS[state.tiers.length % TIER_COLORS.length],
+      images: [],
+    };
+    state.tiers.push(tier);
+    for (const s of t?.songs ?? []) {
+      const id = lookup.get(`${s?.shortId}/${s?.dif}`);
+      if (!id) continue;
+      moveTo(state, id, { kind: "tier", tierId: tier.id, beforeId: null });
+    }
+  }
+}
+
+importBtn.addEventListener("click", () => importFileInput.click());
+
+importFileInput.addEventListener("change", async () => {
+  const file = importFileInput.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    importFromJson(text);
+    saveState(state);
+    render();
+  } catch (err) {
+    alert(`导入失败：${String(err)}`);
+  } finally {
+    importFileInput.value = "";
+  }
 });
 
 function removeTier(tierId: string): void {

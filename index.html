@@ -15,12 +15,20 @@
       <div class="toolbar">
         <button id="add-tier" class="btn">＋ 添加等级</button>
         <button id="export" class="btn btn-ghost">导出结果</button>
+        <button id="import" class="btn btn-ghost">导入</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden />
         <button id="reset" class="btn btn-ghost">重置</button>
       </div>
     </header>
 
     <main class="workspace">
-      <section id="tier-list" class="tier-list" aria-label="等级列表"></section>
+      <div class="tiers-col">
+        <div class="tiers-head">
+          <h2>各等级</h2>
+          <button id="generate-table" class="btn btn-sm" type="button">生成难度表</button>
+        </div>
+        <section id="tier-list" class="tier-list" aria-label="等级列表"></section>
+      </div>
 
       <aside class="pool">
         <div class="pool-head">
@@ -47,13 +55,23 @@
       </aside>
     </main>
 
-    <div id="export-overlay" class="overlay" hidden>
+    <div id="generate-overlay" class="overlay" hidden>
       <div class="overlay-card">
-        <h3>排序结果</h3>
-        <pre id="export-output"></pre>
+        <h3>生成难度表</h3>
+        <div class="gen-field">
+          <label for="gen-title">表名</label>
+          <input id="gen-title" type="text" value="难度表" />
+        </div>
+        <div class="gen-field">
+          <label class="gen-check"><input id="gen-add-desc" type="checkbox" checked /> 添加说明</label>
+        </div>
+        <div class="gen-field">
+          <label for="gen-maker">制表人</label>
+          <input id="gen-maker" type="text" value="雷人、牢达" />
+        </div>
         <div class="overlay-actions">
-          <button id="copy-export" class="btn">复制</button>
-          <button id="close-export" class="btn btn-ghost">关闭</button>
+          <button id="gen-cancel" class="btn btn-ghost">取消</button>
+          <button id="gen-confirm" class="btn">生成</button>
         </div>
       </div>
     </div>
