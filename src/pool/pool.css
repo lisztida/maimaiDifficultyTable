@@ -1,5 +1,7 @@
 .pool {
-  flex: 1 1 0;
+  /* 固定宽度：内容宽 = 986 - 2(边框) - 32(padding) = 952 = 12 张标准卡片(12×72 + 11×8)，
+     正好铺满，卡片右边缘与上方按钮右边缘对齐 */
+  flex: 0 0 986px;
   min-width: 0;
   position: sticky;
   top: 24px;
@@ -54,6 +56,7 @@
   gap: 8px;
   min-height: var(--card-size);
   align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .pool-pager {

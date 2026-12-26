@@ -101,6 +101,14 @@
   background: rgba(0, 0, 0, 0.15);
 }
 
+.tier-label-img {
+  max-width: 80px;
+  max-height: 56px;
+  object-fit: contain;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
 .tier-color {
   width: 20px;
   height: 20px;

@@ -7,6 +7,8 @@ export type Tier = {
   label: string;
   color: string;
   images: string[];
+  /** 特殊等级：以图片作为等级名称（data URL）；存在即为特殊等级 */
+  labelImage?: string;
 };
 
 export type DropTarget =

@@ -27,7 +27,7 @@ body {
 }
 
 .app-header {
-  width: 80%;
+  width: 82.5%;
   margin: 0 auto 24px;
 }
 
@@ -80,7 +80,7 @@ body {
 }
 
 .workspace {
-  width: 80%;
+  width: 82.5%;
   margin: 0 auto;
   display: flex;
   align-items: flex-start;
@@ -139,7 +139,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 0 calc(var(--card-size) * 0.05) #ff6f9c;
+  box-shadow: inset 0 0 0 calc(var(--card-size) * 0.05) #dcbcf7;
 }
 
 .card-badge {

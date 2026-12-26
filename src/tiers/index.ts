@@ -10,6 +10,7 @@ export interface TiersPanelHandlers {
   onTierColorChange(tierId: string, color: string): void;
   onTierReorder(fromId: string, insertBeforeId: string | null): void;
   onCardDrop(cardId: string, target: DropTarget): void;
+  onSpecialImageClick(tierId: string): void;
 }
 
 interface RowSnapshot {
@@ -97,24 +98,6 @@ export class TiersPanel implements PointerCardHandlers {
     label.style.backgroundColor = tier.color;
     label.style.color = textColorFor(tier.color);
 
-    const text = document.createElement("span");
-    text.className = "tier-text";
-    text.contentEditable = "true";
-    text.spellcheck = false;
-    text.textContent = tier.label;
-    text.title = "点击编辑等级名称";
-    text.addEventListener("blur", () => {
-      const next = text.textContent?.trim();
-      if (next) this.handlers.onTierLabelChange(tier.id, next);
-      else text.textContent = tier.label;
-    });
-    text.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        text.blur();
-      }
-    });
-
     const color = document.createElement("input");
     color.type = "color";
     color.className = "tier-color";
@@ -122,7 +105,35 @@ export class TiersPanel implements PointerCardHandlers {
     color.title = "修改等级颜色";
     color.addEventListener("change", () => this.handlers.onTierColorChange(tier.id, color.value));
 
-    label.append(text, color);
+    if (tier.labelImage) {
+      // 特殊等级：用图片作为等级名称
+      const img = document.createElement("img");
+      img.className = "tier-label-img";
+      img.src = tier.labelImage;
+      img.alt = "特殊等级";
+      img.title = "点击更换特殊等级图片";
+      img.addEventListener("click", () => this.handlers.onSpecialImageClick(tier.id));
+      label.append(img, color);
+    } else {
+      const text = document.createElement("span");
+      text.className = "tier-text";
+      text.contentEditable = "true";
+      text.spellcheck = false;
+      text.textContent = tier.label;
+      text.title = "点击编辑等级名称";
+      text.addEventListener("blur", () => {
+        const next = text.textContent?.trim();
+        if (next) this.handlers.onTierLabelChange(tier.id, next);
+        else text.textContent = tier.label;
+      });
+      text.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          text.blur();
+        }
+      });
+      label.append(text, color);
+    }
 
     const items = document.createElement("div");
     items.className = "tier-items";

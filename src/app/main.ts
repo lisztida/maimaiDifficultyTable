@@ -18,6 +18,43 @@ import { PoolPanel } from "../pool/index";
 
 let state!: AppState;
 
+// ---- 特殊等级：用上传的小图片作为等级名称 ----
+
+const addSpecialBtn = document.getElementById("add-special-tier")!;
+const specialImageInput = document.getElementById("special-image-input") as HTMLInputElement;
+let pendingSpecialTierId: string | null = null;
+
+addSpecialBtn.addEventListener("click", () => {
+  pendingSpecialTierId = null;
+  specialImageInput.click();
+});
+
+specialImageInput.addEventListener("change", () => {
+  const file = specialImageInput.files?.[0];
+  specialImageInput.value = "";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (typeof reader.result !== "string") return;
+    if (pendingSpecialTierId) {
+      const tier = state.tiers.find((t) => t.id === pendingSpecialTierId);
+      if (tier) tier.labelImage = reader.result;
+    } else {
+      state.tiers.push({
+        id: nextId("tier"),
+        label: "",
+        color: "#f0abfc",
+        images: [],
+        labelImage: reader.result,
+      });
+    }
+    pendingSpecialTierId = null;
+    saveState(state);
+    render();
+  };
+  reader.readAsDataURL(file);
+});
+
 // ---- 卡片落点提交（等级内排序 / 跨等级 / 回未分类 共用） ----
 
 function onCardDrop(cardId: string, target: DropTarget): void {
@@ -63,6 +100,10 @@ const tiersPanel = new TiersPanel({
     render();
   },
   onCardDrop,
+  onSpecialImageClick: (tierId) => {
+    pendingSpecialTierId = tierId;
+    specialImageInput.click();
+  },
 });
 
 const poolPanel = new PoolPanel({
@@ -122,7 +163,11 @@ generateOverlay.addEventListener("click", (e) => {
 genConfirm.addEventListener("click", async () => {
   const title = genTitle.value.trim() || "难度表";
   const payload = {
-    tiers: state.tiers.map((t) => ({ label: t.label, images: t.images })),
+    tiers: state.tiers.map((t) => ({
+      label: t.label,
+      images: t.images,
+      labelImage: t.labelImage ?? null,
+    })),
     title,
     addDescription: genAddDesc.checked,
     maker: genMaker.value.trim() || "雷人、牢达",
@@ -167,13 +212,16 @@ function downloadJson(name: string, text: string): void {
 }
 
 exportBtn.addEventListener("click", () => {
-  const tiers = state.tiers.map((t) => ({
-    label: t.label,
-    songs: t.images.map((id) => {
-      const song = songById(id);
-      return { shortId: song?.shortId ?? "", dif: song?.dif ?? "" };
-    }),
-  }));
+  // 导出的 JSON 不包含特殊等级
+  const tiers = state.tiers
+    .filter((t) => !t.labelImage)
+    .map((t) => ({
+      label: t.label,
+      songs: t.images.map((id) => {
+        const song = songById(id);
+        return { shortId: song?.shortId ?? "", dif: song?.dif ?? "" };
+      }),
+    }));
   downloadJson("难度表.json", JSON.stringify({ tiers }, null, 2));
 });
 
